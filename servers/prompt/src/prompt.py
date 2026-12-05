@@ -27,18 +27,23 @@ def _prompt_text(message: Any) -> str:
 # Create a sandboxed Jinja2 environment for security
 _sandboxed_env = SandboxedEnvironment(autoescape=True)
 
+# Templates must be Jinja files inside the project (cwd) or the bundled prompt directory
+_TEMPLATE_SUFFIXES = {".jinja", ".jinja2", ".j2"}
+_BUNDLED_PROMPT_DIR = Path(__file__).resolve().parents[3] / "prompt"
+
 
 def _validate_template_path(template_path: Union[str, Path]) -> Path:
     """Validate template path to prevent path traversal.
-    
+
     Args:
         template_path: Path to template file
-        
+
     Returns:
         Validated Path object
-        
+
     Raises:
-        ValueError: If path is invalid or contains traversal attempts
+        ValueError: If path is invalid, contains traversal attempts, is not a
+            Jinja template, or resolves outside the allowed template directories
     """
     path = Path(template_path)
     
@@ -51,7 +56,16 @@ def _validate_template_path(template_path: Union[str, Path]) -> Path:
         resolved = path.resolve()
     except (OSError, RuntimeError) as e:
         raise ValueError(f"Invalid template path: {template_path}") from e
-    
+
+    # Check the resolved path, so symlinks cannot point outside the allowed directories
+    if resolved.suffix not in _TEMPLATE_SUFFIXES:
+        raise ValueError(f"Template path must be a Jinja template file: {template_path}")
+    allowed_dirs = (Path.cwd().resolve(), _BUNDLED_PROMPT_DIR)
+    if not any(resolved.is_relative_to(base) for base in allowed_dirs):
+        raise ValueError(
+            f"Template path is outside the allowed template directories: {template_path}"
+        )
+
     return resolved
 
 
