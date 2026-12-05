@@ -72,3 +72,19 @@ def test_default_reasoning_model_uses_a_compatible_token_limit(client, monkeypat
     assert client.post(
         "/api/ai/test", json={**SETTINGS, "model": "gpt-5-mini"}
     ).get_json()["success"]
+
+
+def test_default_model_is_the_current_replacement(client, monkeypatch):
+    def post(url, **kwargs):
+        assert kwargs["json"]["model"] == "gpt-5.6-terra"
+        assert kwargs["json"]["max_completion_tokens"] == 32
+        return SimpleNamespace(
+            status_code=200, json=lambda: {"choices": [{"message": {"content": "ok"}}]}
+        )
+
+    monkeypatch.setattr(requests, "post", post)
+    settings = {key: value for key, value in SETTINGS.items() if key != "model"}
+    assert client.post("/api/ai/test", json=settings).get_json() == {
+        "success": True,
+        "model": "gpt-5.6-terra",
+    }
