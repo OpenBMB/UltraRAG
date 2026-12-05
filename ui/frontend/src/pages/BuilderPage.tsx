@@ -166,7 +166,7 @@ function loadAiSettings(): AiSettings {
     provider: "openai",
     baseUrl: "https://api.openai.com/v1",
     apiKey: "",
-    model: "gpt-5-mini",
+    model: "gpt-5.6-terra",
   };
   try {
     const raw = readStorage(AI_SETTINGS_STORAGE_KEY);
@@ -4152,7 +4152,7 @@ export function BuilderPage() {
                       id="ai-model"
                       className="ai-settings-input"
                       value={aiSettings.model}
-                      placeholder="gpt-5-mini"
+                      placeholder="gpt-5.6-terra"
                       onChange={(event) => setAiSettings((previous) => ({ ...previous, model: event.target.value }))}
                     />
                   </div>
