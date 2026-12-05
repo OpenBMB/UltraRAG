@@ -55,6 +55,8 @@ LLMS_DOC_CACHE = None
 DOCX_MIME_TYPE = (
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 )
+# gpt-5-mini shuts down 2026-12-11; gpt-5.6-terra is OpenAI's named replacement.
+DEFAULT_MODEL = "gpt-5.6-terra"
 DEFAULT_MEMORY_USER = "default"
 MEMORY_FILENAME = "MEMORY.md"
 MEMORY_DEFAULT_CONTENT = "# MEMORY\ni am jack. i like LLMs.\n"
@@ -2381,7 +2383,7 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
         provider = payload.get("provider", "openai")
         base_url = payload.get("baseUrl", "").rstrip("/")
         api_key = payload.get("apiKey", "")
-        model = payload.get("model", "gpt-5-mini")
+        model = payload.get("model", DEFAULT_MODEL)
 
         if not api_key:
             return jsonify({"success": False, "error": "API key is required"})
@@ -2546,7 +2548,7 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
         provider = settings.get("provider", "openai")
         base_url = settings.get("baseUrl", "").rstrip("/")
         api_key = settings.get("apiKey", "")
-        model = settings.get("model", "gpt-5-mini")
+        model = settings.get("model", DEFAULT_MODEL)
 
         if not api_key:
             return jsonify({"error": "API key is required"})
@@ -2761,7 +2763,7 @@ For Prompt modifications:
 ```
 
 For Parameter changes, describe them clearly with the full path like:
-"Set `generation.model_name` to `gpt-5-mini`"
+"Set `generation.model_name` to `gpt-5.6-terra`"
 
 Be concise and helpful. Provide complete code when suggesting changes.
 """
