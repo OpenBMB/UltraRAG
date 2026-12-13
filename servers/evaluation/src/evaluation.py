@@ -247,6 +247,12 @@ def compute_metrics(
     Returns:
         Dictionary containing per-sample scores and average scores for each metric
     """
+    if len(gt_list) != len(pred_list):
+        raise ValueError(
+            f"Expected one prediction per example, got predictions={len(pred_list)} "
+            f"and references={len(gt_list)}"
+        )
+
     METRICS_REGISTRY: Dict[str, Callable[[List[str], str], float]] = {
         "acc": accuracy_score,
         "em": exact_match_score,
