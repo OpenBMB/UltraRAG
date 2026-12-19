@@ -7,10 +7,13 @@ lifted out of the source with ``ast`` instead.
 """
 
 import ast
+from collections import Counter
+
+import pytest
 import re
 import string
 from pathlib import Path
-from typing import List
+from typing import Callable, Dict, List
 
 EVALUATION_SRC = (
     Path(__file__).resolve().parents[3] / "servers" / "evaluation" / "src" / "evaluation.py"
@@ -21,6 +24,12 @@ _WANTED = {
     "accuracy_score",
     "exact_match_score",
     "cover_exact_match_score",
+    "string_em_score",
+    "f1_score",
+    "rouge1_score",
+    "rouge2_score",
+    "rougel_score",
+    "compute_metrics",
 }
 
 
@@ -34,7 +43,7 @@ def _load():
         ],
         type_ignores=[],
     )
-    namespace = {"re": re, "string": string, "List": List}
+    namespace = {"re": re, "string": string, "List": List, "Dict": Dict, "Callable": Callable, "Counter": Counter}
     exec(compile(module, str(EVALUATION_SRC), "exec"), namespace)
     return namespace
 
@@ -44,6 +53,7 @@ normalize_text = _NS["normalize_text"]
 accuracy_score = _NS["accuracy_score"]
 exact_match_score = _NS["exact_match_score"]
 cover_exact_match_score = _NS["cover_exact_match_score"]
+compute_metrics = _NS["compute_metrics"]
 
 
 def test_single_letter_answer_survives_normalization():
@@ -84,3 +94,25 @@ def test_unaffected_option_letters_are_unchanged():
     # Regression guard: passes with and without the fix.
     assert accuracy_score(["B"], "D") == 0.0
     assert accuracy_score(["B"], "B") == 1.0
+
+
+def test_compute_metrics_rejects_length_mismatch():
+    # zip silently dropped the extra ground truths, scoring only the
+    # predictions that exist and inflating the averages.
+    with pytest.raises(ValueError, match="same length"):
+        compute_metrics([["a"], ["b"]], ["a"], ["acc"])
+    with pytest.raises(ValueError, match="same length"):
+        compute_metrics([["a"]], ["a", "b"], ["acc"])
+
+
+def test_compute_metrics_rejects_unknown_metric():
+    # An unknown metric used to save an average of 0.0 as if it were a
+    # real result.
+    with pytest.raises(ValueError, match="not recognized"):
+        compute_metrics([["a"]], ["a"], ["accuracy"])
+
+
+def test_compute_metrics_still_scores_matching_inputs():
+    results = compute_metrics([["a"], ["b"]], ["a", "x"], ["acc", "em"])
+    assert results["acc"] == [1.0, 0.0]
+    assert results["avg_acc"] == 0.5
