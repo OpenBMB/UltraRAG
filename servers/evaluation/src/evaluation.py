@@ -82,7 +82,20 @@ def accuracy_score(gt: List[str], pred: str) -> float:
     if not pred_norm:
         return 0.0
     gt_norm_ls = [normalize_text(g) for g in gt]
-    return 1.0 if any(g in pred_norm for g in gt_norm_ls) else 0.0
+    # Plain substring matching scores a gold of "B" against "Blue", "10"
+    # against "100" and "cat" against "concatenate", and an empty gold
+    # (for example punctuation only) against everything. Require the gold
+    # to not be glued to other ASCII letters or digits. The lookarounds
+    # only restrict ASCII, so answers without spaces such as Chinese text
+    # still match inside a longer sentence.
+    return (
+        1.0
+        if any(
+            g and re.search(rf"(?<![a-z0-9]){re.escape(g)}(?![a-z0-9])", pred_norm)
+            for g in gt_norm_ls
+        )
+        else 0.0
+    )
 
 
 def exact_match_score(gt: List[str], pred: str) -> float:
@@ -97,7 +110,7 @@ def exact_match_score(gt: List[str], pred: str) -> float:
     """
     pred_norm = normalize_text(pred)
     gt_norm_ls = [normalize_text(g) for g in gt]
-    return 1.0 if any(pred_norm == g for g in gt_norm_ls) else 0.0
+    return 1.0 if pred_norm and any(pred_norm == g for g in gt_norm_ls) else 0.0
 
 
 def cover_exact_match_score(gt: List[str], pred: str) -> float:
@@ -117,7 +130,7 @@ def cover_exact_match_score(gt: List[str], pred: str) -> float:
     gt_tokens_ls = [g.split() for g in gt_norm_ls]
 
     for gt_tokens in gt_tokens_ls:
-        if all(token in pred_tokens for token in gt_tokens):
+        if gt_tokens and all(token in pred_tokens for token in gt_tokens):
             return 1.0
     return 0.0
 

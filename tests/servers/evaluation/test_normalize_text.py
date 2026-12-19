@@ -84,3 +84,29 @@ def test_unaffected_option_letters_are_unchanged():
     # Regression guard: passes with and without the fix.
     assert accuracy_score(["B"], "D") == 0.0
     assert accuracy_score(["B"], "B") == 1.0
+
+
+def test_accuracy_does_not_match_inside_a_longer_word():
+    # Substring matching scored each of these 1.0 before the fix.
+    assert accuracy_score(["B"], "Blue") == 0.0
+    assert accuracy_score(["10"], "100") == 0.0
+    assert accuracy_score(["cat"], "concatenate") == 0.0
+
+
+def test_accuracy_still_matches_a_standalone_answer():
+    assert accuracy_score(["cat"], "the cat sat") == 1.0
+    assert accuracy_score(["10"], "the answer is 10") == 1.0
+
+
+def test_accuracy_still_matches_text_without_spaces():
+    # Chinese answers have no word spaces, so the boundary check must not
+    # require whitespace around the gold.
+    assert accuracy_score(["北京"], "答案是北京") == 1.0
+
+
+def test_empty_gold_scores_zero():
+    # A punctuation only gold normalizes to empty and used to match any
+    # prediction in acc and coverem, and an empty prediction in em.
+    assert accuracy_score(["!!!"], "anything") == 0.0
+    assert cover_exact_match_score(["!!!"], "anything") == 0.0
+    assert exact_match_score(["!!!"], "???") == 0.0
