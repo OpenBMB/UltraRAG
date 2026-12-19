@@ -257,19 +257,28 @@ def compute_metrics(
         "rouge-2": rouge2_score,
         "rouge-l": rougel_score,
     }
+    if len(gt_list) != len(pred_list):
+        # zip would silently drop the tail of the longer list, so a run
+        # that produced fewer predictions than ground truths would be
+        # scored only on the predictions it did produce.
+        raise ValueError(
+            f"gt_list and pred_list must have the same length, got {len(gt_list)} and {len(pred_list)}"
+        )
     if not metrics:
         metrics = list(METRICS_REGISTRY.keys())
     metrics = [m.lower() for m in metrics]
+    unknown = [metric for metric in metrics if metric not in METRICS_REGISTRY]
+    if unknown:
+        # An unknown metric used to produce an empty score list and an
+        # average of 0.0, which reads as a real result in the saved file.
+        raise ValueError(
+            f"Metric '{unknown[0]}' is not recognized. Available metrics: {', '.join(METRICS_REGISTRY.keys())}."
+        )
     results = {metric: [] for metric in metrics}
 
     for gt, pred in zip(gt_list, pred_list):
         for metric in metrics:
-            if metric in METRICS_REGISTRY:
-                score = METRICS_REGISTRY[metric](gt, pred)
-                results[metric].append(score)
-            else:
-                warn_msg = f"Metric '{metric}' is not recognized. Available metrics: {', '.join(METRICS_REGISTRY.keys())}."
-                app.logger.warning(warn_msg)
+            results[metric].append(METRICS_REGISTRY[metric](gt, pred))
 
     avg_results = {}
     for metric, scores in results.items():
