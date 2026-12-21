@@ -352,7 +352,7 @@ def _permutation_test_two_sided(diffs, n_resamples=10000) -> float:
         n_resamples: Number of resampling iterations (default: 10000)
 
     Returns:
-        P-value (0.0 to 1.0)
+        P-value, in (0.0, 1.0]
     """
     if not diffs:
         return 1.0
@@ -365,7 +365,10 @@ def _permutation_test_two_sided(diffs, n_resamples=10000) -> float:
             s += d if random.getrandbits(1) else -d
         if abs(s / n) >= obs:
             cnt += 1
-    return cnt / n_resamples
+    # The observed sign assignment is itself one of the permutations, so the
+    # Monte-Carlo p-value is (cnt + 1) / (n_resamples + 1) and never 0
+    # (Phipson & Smyth, 2010).
+    return (cnt + 1) / (n_resamples + 1)
 
 
 def eval_with_pytrec(
