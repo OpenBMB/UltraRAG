@@ -416,6 +416,18 @@ def eval_with_pytrec(
     evaluator = pytrec_eval.RelevanceEvaluator(qrel, measures)
     per_query = evaluator.evaluate(run)  # {qid: {metric: value}}
 
+    # pytrec_eval only returns queries that appear in the run. A judged query
+    # the system returned nothing for (crash, timeout, empty retrieval) must
+    # count as 0, as `trec_eval -c` does, not leave the average.
+    metric_keys = (
+        sorted(next(iter(per_query.values())).keys())
+        if per_query
+        else sorted(m.replace(".", "_") for m in measures)
+    )
+    for qid, docs in qrel.items():
+        if qid not in per_query and any(rel > 0 for rel in docs.values()):
+            per_query[qid] = {m: 0.0 for m in metric_keys}
+
     agg: Dict[str, float] = {}
     if per_query:
         pytrec_metrics = sorted(next(iter(per_query.values())).keys())
