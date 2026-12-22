@@ -10,6 +10,7 @@ _WEBSEARCH_BACKENDS: Dict[str, str] = {
     "tavily": ".tavily_backend.TavilyWebSearchBackend",
     "zhipuai": ".zhipuai_backend.ZhipuaiWebSearchBackend",
     "serply": ".serply_backend.SerplyWebSearchBackend",
+    "searchapi": ".searchapi_backend.SearchApiWebSearchBackend",
 }
 
 
