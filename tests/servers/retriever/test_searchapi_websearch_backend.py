@@ -74,6 +74,24 @@ def test_top_k_above_one_page_fetches_the_next_pages(monkeypatch):
     assert ret[0][10] == "p2-0"
 
 
+def test_failing_later_page_keeps_the_earlier_passages(monkeypatch):
+    monkeypatch.delenv("SEARCHAPI_API_KEY", raising=False)
+    pages = []
+
+    async def handler(request):
+        page = int(request.query.get("page", "1"))
+        pages.append(page)
+        if page > 1:
+            return web.json_response({}, status=503)
+        return web.json_response(
+            {"organic_results": [{"snippet": f"p1-{i}"} for i in range(10)]}
+        )
+
+    ret = _search(handler, {"api_key": "k", "retries": 2}, ["a"], 15)
+    assert pages == [1, 2, 2]
+    assert ret == [[f"p1-{i}" for i in range(10)]]
+
+
 def test_no_results_is_an_empty_list(monkeypatch):
     monkeypatch.delenv("SEARCHAPI_API_KEY", raising=False)
     calls = []

@@ -93,11 +93,15 @@ class SearchApiWebSearchBackend(BaseWebSearchBackend):
 
             async def worker_factory(idx: int, q: str):
                 delay = base_delay
+                # Kept across retries, so a failure on a later page neither refetches
+                # nor drops the pages that already arrived.
+                psg_ls: List[str] = []
+                page = 1
                 for attempt in range(retries):
                     try:
-                        psg_ls: List[str] = []
-                        for page in range(1, pages + 1):
+                        while page <= pages:
                             results = await fetch_page(q, page)
+                            page += 1
                             psg_ls.extend(
                                 r.get(content_key)
                                 for r in results
@@ -118,7 +122,7 @@ class SearchApiWebSearchBackend(BaseWebSearchBackend):
                         self.logger.warning(warn_msg)
                         await asyncio.sleep(delay)
                         delay *= 2
-                return idx, []
+                return idx, psg_ls[:effective_top_k]
 
             return await self._parallel_search(
                 query_list=queries,
