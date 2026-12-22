@@ -347,6 +347,7 @@ if __name__ == "__main__":
   - `tavily`
   - `zhipuai`
   - `serply`
+  - `searchapi`
 
 ### Generation (`servers/generation`)
 
