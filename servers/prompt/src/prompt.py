@@ -27,6 +27,9 @@ def _prompt_text(message: Any) -> str:
 # Create a sandboxed Jinja2 environment for security
 _sandboxed_env = SandboxedEnvironment(autoescape=True)
 
+# File extensions accepted for prompt templates
+_TEMPLATE_SUFFIXES = (".jinja", ".jinja2", ".j2")
+
 
 def _validate_template_path(template_path: Union[str, Path]) -> Path:
     """Validate template path to prevent path traversal.
@@ -51,7 +54,21 @@ def _validate_template_path(template_path: Union[str, Path]) -> Path:
         resolved = path.resolve()
     except (OSError, RuntimeError) as e:
         raise ValueError(f"Invalid template path: {template_path}") from e
-    
+
+    # Restrict templates to the project directory
+    base_dir = Path.cwd().resolve()
+    if not resolved.is_relative_to(base_dir):
+        raise ValueError(
+            f"Template path must be inside {base_dir}: {template_path}"
+        )
+
+    # Only allow Jinja2 template files
+    if resolved.suffix.lower() not in _TEMPLATE_SUFFIXES:
+        raise ValueError(
+            f"Template file must have one of the extensions "
+            f"{', '.join(_TEMPLATE_SUFFIXES)}: {template_path}"
+        )
+
     return resolved
 
 
