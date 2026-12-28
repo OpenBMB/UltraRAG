@@ -551,10 +551,11 @@ def evaluate_trec(
         ks=ks,
         metrics=metrics,
     )
-    results = {
-        "map": res["aggregate"].get("map", 0.0),
-        "mrr": res["aggregate"].get("recip_rank", 0.0),
-    }
+    results = {}
+    if "map" in metrics:
+        results["map"] = res["aggregate"].get("map", 0.0)
+    if "mrr" in metrics:
+        results["mrr"] = res["aggregate"].get("recip_rank", 0.0)
     for k in ks:
         for key in (f"ndcg_cut_{k}", f"P_{k}", f"recall_{k}"):
             if key in res["aggregate"]:
