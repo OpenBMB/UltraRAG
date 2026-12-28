@@ -33,3 +33,9 @@ def trec(tmp_path):
 def test_only_requested_metrics_are_reported(trec, metrics, expected):
     tools, qrels, run, dest = trec
     assert tools["evaluate_trec"](run, qrels, metrics, [1], dest)["eval_res"] == expected
+
+
+def test_requested_zero_is_not_filtered_out(trec):
+    tools, qrels, run, dest = trec
+    Path(run).write_text("1 Q0 other 1 1 run\n2 Q0 other 1 1 run\n", encoding="utf-8")
+    assert tools["evaluate_trec"](run, qrels, ["map"], [1], dest)["eval_res"] == {"map": 0.0}
