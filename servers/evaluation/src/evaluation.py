@@ -5,6 +5,7 @@ import string
 import random
 from collections import Counter
 from datetime import datetime
+from itertools import count
 from typing import Any, Callable, Dict, List, Optional
 
 from rouge_score import rouge_scorer
@@ -447,14 +448,24 @@ def save_evaluation_results(
     current_time = datetime.now().strftime("%Y%m%d_%H%M%S")
     base_dir, base_file = os.path.split(save_path)
     file_stem = os.path.splitext(base_file)[0]
-    output_name = f"{file_stem}_{current_time}.json"
-    output_path = os.path.join(base_dir, output_name) if base_dir else output_name
+    output_prefix = os.path.join(base_dir, f"{file_stem}_{current_time}")
+    output_path = f"{output_prefix}.json"
 
     if base_dir:
         os.makedirs(base_dir, exist_ok=True)
 
     try:
-        with open(output_path, "w", encoding="utf-8") as f:
+        # Reserve a name rather than checking for existence: independent pipeline
+        # processes can finish in the same second and share the same output stem.
+        for attempt in count():
+            if attempt:
+                output_path = f"{output_prefix}_{attempt}.json"
+            try:
+                f = open(output_path, "x", encoding="utf-8")
+                break
+            except FileExistsError:
+                continue
+        with f:
             json.dump(results, f, ensure_ascii=False, indent=4)
     except Exception as e:
         app.logger.error(f"Failed to save evaluation results to {output_path}: {e}")
