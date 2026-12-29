@@ -44,9 +44,9 @@ def _load_data_from_file(
                 data = data[:limit]
     elif path_str.endswith(".parquet"):
         df = pd.read_parquet(path)
-        data = df.to_dict(orient="records")
         if limit > 0:
-            data = data[:limit]
+            df = df.head(limit)
+        data = df.to_dict(orient="records")
     else:
         app.logger.error(
             f"Unsupported file format: ({path_str}). Supported: .jsonl, .json, .parquet"
