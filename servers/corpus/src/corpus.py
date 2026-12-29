@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from collections import Counter
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
@@ -577,11 +578,16 @@ async def build_image_corpus(
         app.logger.error(err_msg)
         raise ToolError(err_msg)
 
+    stem_counts = Counter(Path(pdf).stem.casefold() for pdf in pdf_list)
     valid_rows: List[Dict[str, Any]] = []
     gid = 0
 
     for pdf_path in tqdm(pdf_list, desc="Building image corpus", unit="pdf"):
         stem = os.path.splitext(os.path.basename(pdf_path))[0]
+        if stem_counts[stem.casefold()] > 1:
+            # Keep the legacy folder for unique stems. For duplicates, the full
+            # source-relative name distinguishes each PDF inside its stem folder.
+            stem = os.path.join(stem, os.path.relpath(pdf_path, in_path))
         out_img_dir = os.path.join(base_img_dir, stem)
         os.makedirs(out_img_dir, exist_ok=True)
 
