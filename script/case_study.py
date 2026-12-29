@@ -10,7 +10,6 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, FileResponse
 from mimetypes import guess_type
 from fastapi.middleware.cors import CORSMiddleware
-import uvicorn
 
 app = FastAPI(title="Case Study Viewer Service")
 
@@ -689,10 +688,9 @@ def api_switch(file: str):
 # Serve local files (images) under allowed roots
 @app.get("/file")
 def get_file(path: str):
-    # Security: only serve files under configured static roots (if provided / detected)
-    real = os.path.realpath(path)
     if not STATE.static_roots:
         return PlainTextResponse("Forbidden", status_code=403)
+    real = os.path.realpath(path)
     allowed = False
     for root in STATE.static_roots:
         r = os.path.realpath(root)
@@ -731,6 +729,9 @@ def parse_args():
 
 def main():
     args = parse_args()
+    # Only the standalone server needs Uvicorn.
+    import uvicorn
+
     STATE.data_path = args.data
     STATE.data_files = [args.data]
     STATE.title = args.title

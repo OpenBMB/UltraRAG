@@ -1,19 +1,19 @@
 """Regression tests for the case-study /file endpoint static-root guard."""
 
-import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "script"))
-
-import case_study
+with pytest.MonkeyPatch.context() as mp:
+    mp.syspath_prepend(Path(__file__).resolve().parents[2] / "script")
+    import case_study
 
 
 @pytest.fixture
 def client():
-    return TestClient(case_study.app)
+    with TestClient(case_study.app) as test_client:
+        yield test_client
 
 
 def file_outside_root(tmp_path: Path) -> Path:
