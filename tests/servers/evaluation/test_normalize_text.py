@@ -64,6 +64,12 @@ def test_accuracy_accepts_a_correct_multiple_choice_answer():
     assert accuracy_score(["A"], "A") == 1.0
 
 
+def test_accuracy_ignores_empty_normalized_references():
+    assert accuracy_score(["", "Paris"], "London") == 0.0
+    assert accuracy_score(["?!", "Paris"], "Paris") == 1.0
+    assert accuracy_score(["", "?!"], "London") == 0.0
+
+
 def test_cover_exact_match_rejects_a_wrong_multiple_choice_answer():
     assert cover_exact_match_score(["A"], "D") == 0.0
 
@@ -72,6 +78,12 @@ def test_cover_exact_match_accepts_a_correct_multiple_choice_answer():
     # Regression guard: passes with and without the fix, because an empty
     # token list also matched. It pins the behaviour the fix must not break.
     assert cover_exact_match_score(["A"], "A") == 1.0
+
+
+def test_cover_exact_match_ignores_empty_normalized_references():
+    assert cover_exact_match_score(["", "Paris"], "London") == 0.0
+    assert cover_exact_match_score(["?!", "Paris"], "Paris") == 1.0
+    assert cover_exact_match_score(["", "?!"], "London") == 0.0
 
 
 def test_articles_are_still_stripped_inside_a_longer_answer():

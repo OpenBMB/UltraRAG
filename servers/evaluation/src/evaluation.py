@@ -81,7 +81,7 @@ def accuracy_score(gt: List[str], pred: str) -> float:
     pred_norm = normalize_text(pred)
     if not pred_norm:
         return 0.0
-    gt_norm_ls = [normalize_text(g) for g in gt]
+    gt_norm_ls = [normalized for g in gt if (normalized := normalize_text(g))]
     return 1.0 if any(g in pred_norm for g in gt_norm_ls) else 0.0
 
 
@@ -111,7 +111,7 @@ def cover_exact_match_score(gt: List[str], pred: str) -> float:
         Cover exact match score (0.0 or 1.0)
     """
     pred_norm = normalize_text(pred)
-    gt_norm_ls = [normalize_text(g) for g in gt]
+    gt_norm_ls = [normalized for g in gt if (normalized := normalize_text(g))]
 
     pred_tokens = pred_norm.split()
     gt_tokens_ls = [g.split() for g in gt_norm_ls]
