@@ -504,6 +504,20 @@ def evaluate(
     return save_evaluation_results(results, markdown=True, save_path=save_path)
 
 
+def _normalize_trec_metrics(metrics: list[str] | None) -> list[str]:
+    supported = ["mrr", "map", "recall", "ndcg", "precision"]
+    if metrics is None:
+        return supported
+
+    normalized = [metric.lower() for metric in metrics]
+    for metric in normalized:
+        if metric not in supported:
+            app.logger.warning(
+                f"Metric '{metric}' is not recognized. Available metrics: {', '.join(supported)}."
+            )
+    return normalized
+
+
 @app.tool(output="run_path,qrels_path,ir_metrics,ks,save_path->eval_res")
 def evaluate_trec(
     run_path: str,
@@ -526,14 +540,7 @@ def evaluate_trec(
     """
     if ks is None:
         ks = [1, 5, 10, 20, 50, 100]
-    SUPPORT_METRICS = ["mrr", "map", "recall", "ndcg", "precision"]
-    if metrics is None:
-        metrics = SUPPORT_METRICS
-    metrics = [m.lower() for m in metrics]
-    for m in metrics:
-        if m not in SUPPORT_METRICS:
-            warn_msg = f"Metric '{m}' is not recognized. Available metrics: {', '.join(SUPPORT_METRICS)}."
-            app.logger.warning(warn_msg)
+    metrics = _normalize_trec_metrics(metrics)
     res = eval_with_pytrec(
         qrels_path=qrels_path,
         run_path=run_path,
@@ -611,6 +618,7 @@ def evaluate_trec_pvalue(
 
     if ks is None:
         ks = [1, 5, 10, 20, 50, 100]
+    metrics = _normalize_trec_metrics(metrics)
     n_resamples = int(n_resamples or 10000)
     res_a = eval_with_pytrec(
         qrels_path=qrels_path,
