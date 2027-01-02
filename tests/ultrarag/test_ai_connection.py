@@ -1,6 +1,7 @@
 """Connection checks must exercise the selected model, not just a public catalog."""
 
 import importlib
+import socket
 from types import SimpleNamespace
 
 import pytest
@@ -11,6 +12,19 @@ import requests
 def client(tmp_path, monkeypatch):
     module = importlib.import_module("ui.backend.app")
     monkeypatch.setattr(module, "AUTH_DB_PATH", tmp_path / "users.sqlite3")
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda host, port, *args, **kwargs: [
+            (
+                socket.AF_INET,
+                socket.SOCK_STREAM,
+                6,
+                "",
+                ("93.184.216.34", port or 443),
+            )
+        ],
+    )
     app = module.create_app(admin_mode=True, no_mcp=True)
     with app.test_client() as client:
         yield client

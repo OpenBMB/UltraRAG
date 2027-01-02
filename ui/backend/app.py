@@ -40,6 +40,7 @@ from .storage_paths import (
     UI_USERS_DB_PATH,
     ensure_ui_storage_dirs,
 )
+from .url_safety import BaseUrlValidationError, validate_ai_base_url
 
 LOGGER = logging.getLogger(__name__)
 
@@ -2379,12 +2380,17 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
 
         payload = request.get_json(force=True)
         provider = payload.get("provider", "openai")
-        base_url = payload.get("baseUrl", "").rstrip("/")
+        raw_base_url = payload.get("baseUrl", "")
         api_key = payload.get("apiKey", "")
         model = payload.get("model", "gpt-5-mini")
 
         if not api_key:
             return jsonify({"success": False, "error": "API key is required"})
+
+        try:
+            base_url = validate_ai_base_url(raw_base_url)
+        except BaseUrlValidationError as exc:
+            return jsonify({"success": False, "error": str(exc)}), 400
 
         try:
             if provider == "openai" or provider == "custom":
@@ -2404,6 +2410,7 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
                         **completion_limit(model, 32),
                     },
                     timeout=15,
+                    allow_redirects=False,
                 )
                 if resp.status_code != 200:
                     return jsonify(
@@ -2441,7 +2448,11 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
                     "messages": [{"role": "user", "content": "Hi"}],
                 }
                 resp = requests.post(
-                    test_url, headers=headers, json=test_payload, timeout=15
+                    test_url,
+                    headers=headers,
+                    json=test_payload,
+                    timeout=15,
+                    allow_redirects=False,
                 )
 
                 if resp.status_code == 200:
@@ -2463,7 +2474,11 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
                     "max_tokens": 5,
                 }
                 resp = requests.post(
-                    test_url, headers=headers, json=test_payload, timeout=15
+                    test_url,
+                    headers=headers,
+                    json=test_payload,
+                    timeout=15,
+                    allow_redirects=False,
                 )
 
                 if resp.status_code == 200:
@@ -2544,12 +2559,17 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
         stream_response = payload.get("stream", False)
 
         provider = settings.get("provider", "openai")
-        base_url = settings.get("baseUrl", "").rstrip("/")
+        raw_base_url = settings.get("baseUrl", "")
         api_key = settings.get("apiKey", "")
         model = settings.get("model", "gpt-5-mini")
 
         if not api_key:
             return jsonify({"error": "API key is required"})
+
+        try:
+            base_url = validate_ai_base_url(raw_base_url)
+        except BaseUrlValidationError as exc:
+            return jsonify({"error": str(exc)}), 400
 
         # Build system prompt with context
         system_prompt = build_ai_system_prompt(context)
@@ -2581,6 +2601,7 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
                             json=chat_payload,
                             stream=True,
                             timeout=120,
+                            allow_redirects=False,
                         )
                         resp.encoding = "utf-8"
 
@@ -2648,7 +2669,11 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
                     "temperature": 0.7,
                 }
                 resp = requests.post(
-                    chat_url, headers=headers, json=chat_payload, timeout=120
+                    chat_url,
+                    headers=headers,
+                    json=chat_payload,
+                    timeout=120,
+                    allow_redirects=False,
                 )
                 resp.encoding = "utf-8"
 
@@ -2689,7 +2714,11 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
                     "messages": anthropic_messages,
                 }
                 resp = requests.post(
-                    chat_url, headers=headers, json=chat_payload, timeout=120
+                    chat_url,
+                    headers=headers,
+                    json=chat_payload,
+                    timeout=120,
+                    allow_redirects=False,
                 )
                 resp.encoding = "utf-8"
 
@@ -2712,7 +2741,11 @@ def create_app(admin_mode: bool = False, no_mcp: bool = False) -> Flask:
                 chat_url = f"{base_url}/openai/deployments/{model}/chat/completions?api-version=2024-02-15-preview"
                 chat_payload = {"messages": full_messages, "temperature": 0.7}
                 resp = requests.post(
-                    chat_url, headers=headers, json=chat_payload, timeout=120
+                    chat_url,
+                    headers=headers,
+                    json=chat_payload,
+                    timeout=120,
+                    allow_redirects=False,
                 )
                 resp.encoding = "utf-8"
 
